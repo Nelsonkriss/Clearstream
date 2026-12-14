@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clearstream · Providers</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#11313b,transparent 55%),#091118;color:#f1f6f8;font:16px/1.45 system-ui,sans-serif;color-scheme:dark}
+main{max-width:1090px;margin:auto;padding:42px 24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{margin-bottom:24px}
+h1,h2,p{margin:0}h1{font-size:36px;letter-spacing:-1.6px}h1 span,small,.good{color:#68e6ca}h2{font-size:20px;letter-spacing:-.4px}small{font-weight:600;font-size:12px;letter-spacing:1px}p,.note{color:#adbfcc;font-size:14px;margin:10px 0 16px}
+.layout{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}
+section{padding:24px;background:#101e29;border:1px solid #253747;border-radius:18px;margin-bottom:18px}
+input,select,button,a{border:1px solid #385163;border-radius:9px;padding:11px 13px;font:inherit;background:#152a39;color:inherit;min-width:0}
+button,a{font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;text-align:center}button:hover,a:hover{border-color:#68e6ca}
+input:not([type=checkbox]),select{display:block;width:100%;margin:10px 0}
+input[type=checkbox]{width:16px;height:16px;accent-color:#65e6c5;margin:0;flex-shrink:0}
+label{display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer}
+#sites{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+#sites label{background:#0c1822;border:1px solid #273a48;padding:10px 9px;border-radius:9px}
+#sites label:has(input:checked){border-color:#2c655e;background:#112b30}
+#sites label span{display:block;font-size:11px;color:#a1b4c1;margin-top:2px}#sites label b{font-weight:600}
+#sites label span.good{color:#68e6ca}.error{color:#ffc18c}
+.primary{background:#68e6ca;color:#071e21;border-color:#68e6ca;flex:1}
+#address{font:13px monospace}#status{margin:12px 0;font-size:13px;white-space:pre-line;overflow-wrap:anywhere}
+#results{max-height:540px;overflow:auto;overflow-wrap:anywhere;font-size:13px;scrollbar-color:#345066 transparent}
+article{padding:12px 0;border-top:1px solid #2a3c48;white-space:pre-line}article strong{display:block;margin-bottom:5px;color:#86e7d2}
+@media(max-width:800px){.layout{display:block}main{padding:20px 12px}section{padding:16px}}@media(max-width:385px){#sites{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1><span>◈</span> Clearstream</h1><small>LOCAL ADDON &nbsp; / &nbsp; 0.3</small></header>
+<div class="layout"><section>
+<div class="row"><h2>Torrent providers</h2><small id="count"></small></div>
+<p>Choose sources for Stremio. Direct searches run alongside index lookups. Indexed releases can outlive their original website.</p>
+<div class="row"><button id="all">Select all</button><button id="none">Clear</button><button id="native">Direct sources</button></div>
+<div id="sites"></div>
+<label><input type="checkbox" id="extras" checked>Include Internet Archive and other configured sources</label>
+<p>Title searches share the title or IMDb ID with the selected services, Cinemeta, Torrentio and Knaben. Playing a torrent connects you to peers.</p>
+</section>
+<div><section>
+<h2>Install in Stremio</h2>
+<select id="mode" aria-label="Ranking">
+<option value="torrent">Torrents · peers, seeds and size</option><option value="balanced">Direct video first</option>
+<option value="quality">Highest resolution first</option><option value="direct">No torrents</option></select>
+<input id="address" aria-label="Manifest URL" readonly>
+<div class="row"><a class="primary" id="install">Open in Stremio ↗</a><button id="copy">Copy URL</button></div>
+<p>All torrent providers are enabled on the original URL. For custom selections, use the new URL in Addons → Add addon.</p>
+</section>
+<section><h2>Check a title</h2><p>Use an IMDb ID or an episode ID such as tt0055686:1:18.</p>
+<form id="lookup"><input aria-label="Movie or episode ID" id="query" value="tt0063350" required>
+<div class="row"><button class="primary">Find streams</button><button type="button" id="movie">Sintel</button><button type="button" id="series">The Lucy Show</button></div></form>
+<div id="status" role="status"></div><div id="results"></div>
+</section></div></div></main>
+<script type="module">
+const el=id=>document.getElementById(id)
+const {names,direct,defaultMask}=await (await fetch('/providers.json')).json()
+let seq=0,base
+const checks=names.map((name,i)=>{
+ const label=document.createElement('label'),input=document.createElement('input'),box=document.createElement('div'),title=document.createElement('b'),status=document.createElement('span')
+ input.type='checkbox';input.checked=Boolean(defaultMask&(1<<i))
+ title.textContent=name
+ box.append(title,status);label.append(input,box);el('sites').append(label)
+ input.onchange=update
+ return {input,name,status}
+})
+function update(){
+ seq++
+ let mask=0
+ checks.forEach(({input,status,name},i)=>{
+  if(input.checked)mask|=1<<i
+  status.className=''
+  status.textContent=input.checked?(direct.includes(name)?'Direct + index':'Index'):'Off'
+ })
+ const mode=el('mode').value
+ const extras=el('extras').checked||mode==='direct'
+ el('extras').disabled=mode==='direct'
+ el('count').textContent=mode==='direct'?'TORRENTS OFF':checks.filter(x=>x.input.checked).length+' / '+names.length
+ const prefix=extras&&mask===defaultMask?'':'/'+(extras?'p':'only')+'-'+mask.toString(16)
+ base=location.origin+prefix+(mode==='torrent'?'':'/'+mode)
+ el('address').value=base+'/manifest.json'
+ el('install').href=el('address').value.replace('http:','stremio:')
+ el('copy').textContent='Copy URL'
+ el('status').textContent=mask||extras?'Run a lookup to check availability.':'Select a source.'
+ el('results').replaceChildren()
+}
+async function lookup(){
+ update()
+ const n=seq,id=el('query').value.trim()
+ if(!/^tt\d{7,10}(:\d{1,4}:\d{1,5})?$/.test(id)){el('status').textContent='Enter a valid movie or episode ID.';return}
+ el('status').textContent='Checking providers. A full search can take up to 15 seconds.'
+ try{
+  const r=await fetch(base+'/stream/'+(id.includes(':')?'series':'movie')+'/'+id+'.json',{headers:{'X-Clearstream-Preview':'1'}})
+  if(!r.ok)throw Error()
+  const {streams,report}=await r.json()
+  if(n!==seq)return
+  const indexes=[report.index,report.catalog].filter(Boolean)
+  const messages=[streams.length+' results after filtering and deduplication']
+  const summary=(item,suffix)=>item.cached?item.matches+' cached ('+item.error+')':item.error||item.matches+suffix
+  for(const [key,label] of [['index','Torrentio'],['catalog','Knaben']]){
+   const item=report[key]
+   if(item)messages.push(label+' · '+summary(item,' matches before merging')+(item.sources?.length?' from '+item.sources.length+' providers':''))
+  }
+  el('status').textContent=messages.join('\n')
+  for(const {input,name,status} of checks){
+   if(!input.checked||!indexes.length)continue
+   const item=report[name]
+   const indexed=indexes.some(x=>x.sources?.includes(name))
+   const via=indexed?'Index match':indexes.every(x=>x.error)?'Index unavailable':indexes.some(x=>x.error)?'Partial index':'No index match'
+   status.textContent=[item&&summary(item,' direct'),via].filter(Boolean).join(' · ')
+   status.className=indexed||item?.matches?'good':item?.error||indexes.every(x=>x.error)?'error':''
+  }
+  for(const s of streams){
+   const entry=document.createElement('article'),name=document.createElement('strong')
+   name.textContent=s.name.replace('\n',' · ');entry.append(name,document.createTextNode(s.title));el('results').append(entry)
+  }
+ }catch{if(n===seq)el('status').textContent='Could not reach the local server.'}
+}
+for(const key of ['all','native','none'])el(key).onclick=()=>{checks.forEach(x=>x.input.checked=key==='all'||key==='native'&&direct.includes(x.name));update()}
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('address').value);el('copy').textContent='Copied'}catch{el('address').select()}}
+el('lookup').onsubmit=e=>{e.preventDefault();lookup()}
+el('series').onclick=()=>{el('query').value='tt0055686:1:18';lookup()}
+el('movie').onclick=()=>{el('query').value='tt1727587';lookup()}
+el('mode').onchange=el('extras').onchange=update
+update()
+</script></html>

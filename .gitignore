@@ -1,0 +1,10 @@
+# Distribution archives and local development files
+*.zip
+*.log
+node_modules/
+coverage/
+.env
+.env.*
+*.local.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,45 @@
+{
+  "providers": [],
+  "entries": {
+    "tt1254207": [
+      {
+        "title": "Big Buck Bunny · Blender Foundation",
+        "infoHash": "dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c",
+        "fileIdx": 1,
+        "source": "Blender",
+        "behaviorHints": {"filename":"Big Buck Bunny.mp4","videoSize":276134947}
+      },
+      {
+        "title": "Big Buck Bunny · Blender Foundation",
+        "ytId": "aqz-KE-bpKQ"
+      }
+    ]
+  },
+  "archiveSearch": true,
+  "websites": [
+    {
+      "name": "Blender Open Movies",
+      "id": "tt1727587",
+      "url": "https://download.blender.org/durian/movies/"
+    },
+    {
+      "name": "Blender Open Movies",
+      "id": "tt0807840",
+      "url": "https://download.blender.org/ED/"
+    },
+    {
+      "name": "Internet Archive",
+      "id": "tt1254207",
+      "url": "https://archive.org/download/BigBuckBunny_328/"
+    },
+    {
+      "name": "Internet Archive",
+      "id": "tt0055686:1:18",
+      "url": "https://archive.org/download/TLS_Lucy_And_Viv_Put_In_A_Shower/"
+    }
+  ],
+  "indexedSources": true,
+  "indexDNS": true,
+  "localPeerStatus": true,
+  "trackerDNS": true
+}
